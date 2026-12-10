@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>alok xit</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0; user-select:none;}
+  body{
+    background: #111;
+    color:#fff;
+    font-family:Arial, Helvetica, sans-serif;
+    height:100vh; overflow:hidden;
+    background-image: radial-gradient(circle at 50% 50%, #1a1a1a 0%, #000 100%);
+  }
+  .minimized-btn {
+    position: fixed; top: 20px; left: 20px;
+    width: 50px; height: 50px;
+    background: #ff0000; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: grab; box-shadow: 0 0 15px rgba(255,0,0,0.6);
+    z-index: 100;
+  }
+  .minimized-btn:active { cursor: grabbing; }
+  .minimized-btn svg { width: 24px; height: 24px; fill: #fff; pointer-events: none; }
+  .menu{
+    position: absolute; top: 10%; left: 50%; transform: translateX(-50%);
+    width: min(550px, 96vw);
+    max-height: 90vh;
+    background:#000; border:1px solid #ff0000;
+    display:none; flex-direction:column;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 10;
+  }
+  .menu.visible { display: flex; }
+  .menu-header{
+    background:#ff0000; display:flex;align-items:center;justify-content:center;
+    height:32px; flex-shrink:0; position:relative;
+    font-size:13px; font-weight:bold; color:#fff; cursor: grab;
+  }
+  .menu-header:active { cursor: grabbing; }
+  .menu-header .close, .menu-header .min{
+    position:absolute; top:50%; transform:translateY(-50%);
+    cursor:pointer; font-size:16px; line-height:1;
+    width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+    border-radius:3px;
+  }
+  .menu-header .close:hover, .menu-header .min:hover { background: rgba(255,255,255,0.2); }
+  .menu-header .min { right:32px; }
+  .menu-header .close { right:8px; }
+  .home-screen,.login-screen {
+    display:flex; flex-direction:column; padding:20px; min-height:320px;
+    justify-content:center; align-items:center; gap:15px; background:#000;
+  }
+  .login-screen { display:none; }
+  .login-screen.visible { display:flex; }
+  .home-title{
+    font-size:24px; font-weight:bold; color:#fff; letter-spacing:2px;
+    text-transform:uppercase; margin-bottom:10px; text-shadow:0 0 10px rgba(255,0,0,.5);
+  }
+  .home-btn{
+    width:100%; max-width:250px; padding:12px; background:#1a1a1a;
+    border:1px solid #ff0000; color:#fff; font-size:14px; font-weight:bold;
+    text-align:center; cursor:pointer; transition:all .2s; text-transform:uppercase;
+  }
+  .home-btn:hover,.home-btn.active{background:#ff0000;color:#fff;box-shadow:0 0 10px rgba(255,0,0,.5)}
+  .home-btn.adm-btn{border-color:#ffcc00;color:#ffcc00}
+  .home-btn.adm-btn:hover{background:#ffcc00;color:#000;box-shadow:0 0 10px rgba(255,204,0,.5)}
+  .login-input{
+    width:100%;max-width:250px;padding:12px;background:#1a1a1a;border:1px solid #333;
+    color:#fff;font-size:16px;text-align:center;letter-spacing:2px;outline:none;
+  }
+  .login-input:focus{border-color:#ff0000}
+  .login-error{color:#ff0000;font-size:12px;height:16px;opacity:0;transition:opacity .2s}
+  .login-error.visible{opacity:1}
+  .shake{animation:shake .3s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .adm-screen{display:none;flex-direction:column;padding:15px;min-height:420px;background:#000;overflow:auto}
+  .adm-screen.visible{display:flex}
+  .adm-section-title{font-size:12px;color:#888;margin-bottom:5px;text-transform:uppercase;letter-spacing:1px}
+  .adm-list{border:1px solid #333;border-radius:4px;background:#0a0a0a;overflow-y:auto;margin-bottom:15px;max-height:100px}
+  .adm-list.log-list{max-height:120px;border-color:#4da3ff}
+  .adm-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #1a1a1a;font-size:12px}
+  .adm-item:last-child{border-bottom:none}
+  .adm-item .key{color:#ff0000;font-weight:bold}
+  .adm-item .log-key{color:#4da3ff;font-weight:bold}
+  .adm-item .time{color:#888;font-size:10px}
+  .adm-item .status{color:#4da3ff;font-size:11px}
+  .adm-kick-btn{background:#ff0000;color:#fff;border:none;padding:4px 8px;border-radius:3px;cursor:pointer;font-size:10px;font-weight:bold}
+  .adm-input-area{display:flex;gap:8px}
+  .adm-input-area input{flex:1;min-width:0;padding:8px;background:#1a1a1a;border:1px solid #333;color:#fff;outline:none}
+  .adm-add-btn{background:#ff0000;color:#fff;border:none;padding:0 15px;font-weight:bold;cursor:pointer}
+  .adm-clear-btn{background:#333;color:#fff;border:none;padding:0 15px;font-weight:bold;cursor:pointer}
+  .menu-body{display:none;height:320px;max-height:calc(90vh - 32px)}
+  .menu-body.active{display:flex}
+  .sidebar{width:70px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:12px;border-right:1px solid #1a1a1a}
+  .nav-btn{width:44px;height:44px;background:#ff0000;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .1s}
+  .nav-btn:hover,.nav-btn.active{background:#cc0000}
+  .nav-btn svg{width:24px;height:24px;fill:#fff}
+  .content-wrapper{flex:1;min-width:0;padding:12px 16px;overflow-y:auto}
+  .tab-content{display:none;flex-direction:column;gap:10px;min-height:100%}
+  .tab-content.active{display:flex}
+  .row-2{display:flex;gap:16px}
+  .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+  .check-row{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:bold}
+  .check-box{width:20px;height:20px;flex-shrink:0;background:#1a1a1a;border:1px solid #333;border-radius:4px;display:flex;align-items:center;justify-content:center}
+  .check-row.active .check-box{background:#ff0000;border-color:#ff0000}
+  .check-row.active .check-box::after{content:"✓";color:#fff;font-size:14px;font-weight:bold}
+  .slider-container{display:flex;align-items:center;gap:12px;margin-top:4px}
+  .slider-box{flex:1;min-width:50px;background:#1a1a1a;height:24px;border-radius:4px;position:relative;display:flex;align-items:center;padding:0 10px;cursor:pointer;touch-action:none}
+  .slider-track{position:absolute;left:0;top:0;bottom:0;background:#ff0000;width:0%;border-radius:4px 0 0 4px}
+  .slider-value{position:relative;font-size:12px;color:#fff;font-weight:bold;pointer-events:none}
+  .slider-label{font-size:13px;font-weight:bold;white-space:nowrap}
+  .slider-thumb{position:absolute;width:14px;height:20px;background:#ff0000;border-radius:3px;top:2px;left:0;pointer-events:none}
+  .dropdown-container{flex:1;max-width:160px;position:relative}
+  .dropdown{background:#1a1a1a;color:#fff;border-radius:4px;height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;cursor:pointer;font-size:13px}
+  .dropdown .arrow{width:26px;height:26px;background:#ff0000;display:flex;align-items:center;justify-content:center;border-radius:4px;color:#fff;font-size:12px}
+  .dropdown-menu{position:absolute;top:32px;left:0;right:0;background:#1a1a1a;border:1px solid #333;border-radius:4px;display:none;flex-direction:column;overflow:hidden;z-index:10}
+  .dropdown-menu.open{display:flex}
+  .dropdown-item{padding:8px 10px;font-size:13px;cursor:pointer}
+  .dropdown-item:hover{background:#ff0000;color:#fff}
+  .radio-group{display:flex;align-items:center;gap:16px;margin-top:4px;flex-wrap:wrap}
+  .radio-label{font-size:13px;font-weight:bold;margin-bottom:4px;display:block}
+  .radio-item{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+  .radio-circle{width:18px;height:18px;background:#1a1a1a;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .radio-item.active .radio-circle{background:#ff0000;box-shadow:inset 0 0 0 3px #1a1a1a}
+  .esp-preview-area{flex:1;min-height:100px;border:1px dashed #333;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;margin-top:10px;overflow:hidden}
+  .esp-preview-box{border:1px solid #ff0000;width:60px;height:100px;position:relative;transition:all .1s}
+  .esp-preview-box::before{content:"Player";position:absolute;top:-16px;left:0;font-size:10px;color:#ff0000}
+  @media(max-width:600px){.menu{top:5%;width:96vw}.menu-body{height:320px}.content-wrapper{padding:10px}.slider-label{font-size:11px}.sidebar{width:58px}.nav-btn{width:40px;height:40px}}
+</style>
+</head>
+<body>
+<div class="minimized-btn" id="minimizedBtn">
+  <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+</div>
+<div class="menu" id="mainMenu">
+  <div class="menu-header" id="dragHeader">
+    <span id="headerTitle" style="cursor:pointer;">alok xit</span>
+    <div class="min" id="minBtn">–</div><div class="close" id="closeBtn">×</div>
+  </div>
+  <div class="home-screen" id="homeScreen">
+    <div class="home-title">Menu</div>
+    <div class="home-btn" onclick="showLogin()">Iniciar Painel</div>
+    <div class="home-btn adm-btn" onclick="showAdmLogin()">Painel ADM</div>
+    <div class="home-btn" onclick="alert('Configurações em breve')">Configurações</div>
+    <a href="https://chat.whatsapp.com/HHm5xOMfJLe1YFWG0EpmY6?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer" class="home-btn" style="text-decoration:none;display:flex;align-items:center;justify-content:center;">Sobre</a>
+  </div>
+  <div class="login-screen" id="loginScreen">
+    <div class="home-title" style="font-size:18px;">Acesso Restrito</div>
+    <input type="password" class="login-input" id="passInput" placeholder="Digite a chave" maxlength="16" onkeydown="if(event.key==='Enter')checkPass()">
+    <div class="login-error" id="loginError">Chave incorreta</div>
+    <div class="home-btn" onclick="checkPass()">Entrar</div>
+    <div class="home-btn" style="background:transparent;border-color:#333;color:#888;" onclick="showHome()">Voltar</div>
+  </div>
+  <div class="login-screen" id="admLoginScreen">
+    <div class="home-title" style="font-size:18px;color:#ffcc00;">Acesso ADM</div>
+    <input type="password" class="login-input" id="admPassInput" placeholder="Senha ADM" maxlength="16" onkeydown="if(event.key==='Enter')checkAdmPass()">
+    <div class="login-error" id="admLoginError">Senha incorreta</div>
+    <div class="home-btn" style="border-color:#ffcc00;" onclick="checkAdmPass()">Entrar</div>
+    <div class="home-btn" style="background:transparent;border-color:#333;color:#888;" onclick="showHome()">Voltar</div>
+  </div>
+  <div class="adm-screen" id="admScreen">
+    <div class="home-title" style="font-size:18px;color:#ffcc00;margin-bottom:15px;">Painel de Controle</div>
+    <div class="adm-section-title">Chaves Geradas</div>
+    <div class="adm-list" id="keyList">
+      <div class="adm-item"><span class="key">bphhnina08</span><span class="status">Vitalício</span></div>
+      <div class="adm-item"><span class="key">teste123</span><span class="status">Expira: 12/12/2024</span></div>
+      <div class="adm-item"><span class="key">free7d</span><span class="status">Expira: 20/12/2024</span></div>
+    </div>
+    <div class="adm-input-area" style="margin-bottom:15px;">
+      <input type="text" id="newKeyInput" placeholder="Nova chave..."><button class="adm-add-btn" onclick="addKey()">ADD</button>
+    </div>
+    <div class="adm-section-title">Usuários Logados Recentemente</div>
+    <div class="adm-list log-list" id="logList"><div class="adm-item" style="justify-content:center;color:#555;">Nenhum acesso registrado.</div></div>
+    <div class="adm-input-area"><button class="adm-clear-btn" style="width:100%;" onclick="clearLogs()">Limpar Registros</button></div>
+    <div class="home-btn" style="margin-top:15px;border-color:#333;color:#888;" onclick="showHome()">Voltar ao Menu</div>
+  </div>
+  <div class="menu-body" id="panelBody">
+    <div class="sidebar">
+      <div class="nav-btn active" data-target="tab-aimbot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4" stroke="#fff" stroke-width="2" fill="none"/></svg></div>
+      <div class="nav-btn" data-target="tab-esp"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div>
+      <div class="nav-btn" data-target="tab-spin"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm0-14a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"/></svg></div>
+      <div class="nav-btn" data-target="tab-ia"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5z"/></svg></div>
+    </div>
+    <div class="content-wrapper">
+      <div class="tab-content active" id="tab-aimbot">
+        <div class="row-2">
+          <div class="col">
+            <div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Ativar Aimbot</span></div>
+            <div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Ignorar Derrubados</span></div>
+            <div class="slider-container" style="margin-top:8px;"><div class="slider-box" data-min="0" data-max="2.0" data-type="float"><div class="slider-track" style="width:0%"></div><div class="slider-thumb" style="left:0px"></div><span class="slider-value" style="margin-left:12px;">0.0</span></div><span class="slider-label">Regular FOV</span></div>
+          </div>
+          <div class="col">
+            <div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Exibir FOV</span></div>
+            <div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Apenas Visíveis</span></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+          <div class="dropdown-container"><div class="dropdown" id="dropBtn"><span id="dropText">Cabeça</span><div class="arrow">▼</div></div><div class="dropdown-menu" id="dropMenu"><div class="dropdown-item" onclick="selectBone('Cabeça')">Cabeça</div><div class="dropdown-item" onclick="selectBone('Peito')">Peito</div><div class="dropdown-item" onclick="selectBone('Pescoço')">Pescoço</div></div></div><span class="slider-label">Puxada</span>
+        </div>
+        <div style="margin-top:auto;"><span class="radio-label">Tipo de Aimbot:</span><div class="radio-group"><div class="radio-item active" onclick="setRadio(this,'.aim-type')"><div class="radio-circle"></div><span>Ao Atirar</span></div><div class="radio-item" onclick="setRadio(this,'.aim-type')"><div class="radio-circle"></div><span>Ao Olhar</span></div></div></div>
+      </div>
+      <div class="tab-content" id="tab-esp">
+        <div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Ativar ESP</span></div>
+        <div class="row-2" style="margin-top:10px;"><div class="col"><div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Caixas</span></div><div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Nomes</span></div></div><div class="col"><div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Barra de Vida</span></div><div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Distância</span></div></div></div>
+        <div class="slider-container" style="margin-top:8px;"><div class="slider-box" id="espSizeSlider" data-min="1.0" data-max="3.0" data-type="float"><div class="slider-track" style="width:0%"></div><div class="slider-thumb" style="left:0px"></div><span class="slider-value" style="margin-left:12px;">1.0</span></div><span class="slider-label">Tamanho do ESP</span></div>
+        <div class="esp-preview-area"><div class="esp-preview-box" id="espPreviewBox"></div></div>
+      </div>
+      <div class="tab-content" id="tab-spin">
+        <div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Ativar Spin Bot</span></div>
+        <div style="margin-top:10px;"><span class="radio-label">Eixo de Rotação:</span><div class="radio-group"><div class="radio-item active" onclick="setRadio(this,'.spin-axis')"><div class="radio-circle"></div><span>Horizontal (Y)</span></div><div class="radio-item" onclick="setRadio(this,'.spin-axis')"><div class="radio-circle"></div><span>Vertical (X)</span></div></div></div>
+        <div class="slider-container" style="margin-top:12px;"><div class="slider-box" data-min="0" data-max="100" data-type="int"><div class="slider-track" style="width:30%"></div><div class="slider-thumb" style="left:calc(30% - 7px)"></div><span class="slider-value" style="margin-left:12px;">30</span></div><span class="slider-label">Velocidade</span></div>
+      </div>
+      <div class="tab-content" id="tab-ia">
+        <div class="check-row active" onclick="this.classList.toggle('active')"><div class="check-box"></div><span>Ativar IA</span></div>
+        <div class="dropdown-container" style="margin-top:10px;max-width:100%;"><div class="dropdown" id="modeDrop"><span id="modeText">Modo de Combate</span><div class="arrow">▼</div></div><div class="dropdown-menu" id="modeMenu"><div class="dropdown-item" onclick="chooseMode('Agressivo')">Agressivo</div><div class="dropdown-item" onclick="chooseMode('Defensivo')">Defensivo</div><div class="dropdown-item" onclick="chooseMode('Equilibrado')">Equilibrado</div></div></div>
+        <div class="check-row active" onclick="this.classList.toggle('active')" style="margin-top:8px;"><div class="check-box"></div><span>Auto-Revive</span></div>
+        <div class="check-row active" onclick="this.classList.toggle('active')" style="margin-top:8px;"><div class="check-box"></div><span>Auto-Loot</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const CHAVE_USER="bphhnina08", CHAVE_ADM="admkingss";
+const $=id=>document.getElementById(id);
+const homeScreen=$('homeScreen'),loginScreen=$('loginScreen'),admLoginScreen=$('admLoginScreen'),admScreen=$('admScreen'),panelBody=$('panelBody'),headerTitle=$('headerTitle'),passInput=$('passInput'),loginError=$('loginError'),admPassInput=$('admPassInput'),admLoginError=$('admLoginError'),menu=$('mainMenu'),minimizedBtn=$('minimizedBtn');
+let isUserKicked=false,loginLogs=[];
+window.showHome=function(){homeScreen.style.display='flex';loginScreen.classList.remove('visible');admLoginScreen.classList.remove('visible');admScreen.classList.remove('visible');panelBody.classList.remove('active');headerTitle.textContent='alok xit';updateLogs()};
+window.showLogin=function(){if(isUserKicked){alert('Sua chave foi revogada pelo administrador.');return}homeScreen.style.display='none';loginScreen.classList.add('visible');passInput.value='';loginError.classList.remove('visible')};
+window.showAdmLogin=function(){homeScreen.style.display='none';admLoginScreen.classList.add('visible');admPassInput.value='';admLoginError.classList.remove('visible')};
+window.checkPass=function(){if(isUserKicked){loginError.textContent='Acesso revogado.';loginError.classList.add('visible');return}if(passInput.value===CHAVE_USER){loginScreen.classList.remove('visible');panelBody.classList.add('active');headerTitle.textContent='alok xit - painel';const now=new Date();loginLogs=loginLogs.filter(log=>log.key!==passInput.value);loginLogs.unshift({key:passInput.value,date:now.toLocaleDateString('pt-BR'),time:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),id:Date.now()})}else{loginError.textContent='Chave incorreta';loginError.classList.add('visible');loginScreen.classList.add('shake');setTimeout(()=>loginScreen.classList.remove('shake'),300);passInput.value=''}};
+window.kickUser=function(logId){loginLogs=loginLogs.filter(log=>log.id!==logId);if(panelBody.classList.contains('active')){isUserKicked=true;panelBody.classList.remove('active');loginScreen.classList.add('visible');headerTitle.textContent='alok xit';loginError.textContent='Sua chave foi revogada pelo ADM.';loginError.classList.add('visible');passInput.value=''}updateLogs()};
+window.clearLogs=function(){loginLogs=[];updateLogs()};
+function updateLogs(){const logList=$('logList');logList.innerHTML='';if(!loginLogs.length){logList.innerHTML='<div class="adm-item" style="justify-content:center;color:#555;">Nenhum acesso registrado.</div>';return}loginLogs.forEach(log=>{const div=document.createElement('div');div.className='adm-item';const info=document.createElement('div');info.style.cssText='display:flex;flex-direction:column;gap:2px';const key=document.createElement('span');key.className='log-key';key.textContent=log.key;const time=document.createElement('span');time.className='time';time.textContent=log.date+' às '+log.time;const kick=document.createElement('button');kick.className='adm-kick-btn';kick.textContent='EXPULSAR';kick.addEventListener('click',()=>kickUser(log.id));info.append(key,time);div.append(info,kick);logList.appendChild(div)})}
+window.checkAdmPass=function(){if(admPassInput.value===CHAVE_ADM){admLoginScreen.classList.remove('visible');admScreen.classList.add('visible');headerTitle.textContent='alok xit - ADM';updateLogs()}else{admLoginError.classList.add('visible');admLoginScreen.classList.add('shake');setTimeout(()=>admLoginScreen.classList.remove('shake'),300);admPassInput.value=''}};
+window.addKey=function(){const input=$('newKeyInput');if(input.value.trim()){const item=document.createElement('div');item.className='adm-item';const key=document.createElement('span');key.className='key';key.textContent=input.value.trim();const status=document.createElement('span');status.className='status';status.textContent='Adicionado agora';item.append(key,status);$('keyList').prepend(item);input.value=''}};
+function setRadio(el,group){const parent=el.parentElement;parent.querySelectorAll('.radio-item').forEach(item=>item.classList.remove('active'));el.classList.add('active')}
+headerTitle.addEventListener('click',e=>{e.stopPropagation();if(panelBody.classList.contains('active')||admScreen.classList.contains('visible'))showHome()});
+function dragElement(element,handle){let active=false,ox=0,oy=0;const start=(x,y)=>{active=true;const r=element.getBoundingClientRect();ox=x-r.left;oy=y-r.top;element.style.transform='none';element.style.left=r.left+'px';element.style.top=r.top+'px'};const move=(x,y)=>{if(!active)return;const maxX=innerWidth-element.offsetWidth,maxY=innerHeight-element.offsetHeight;element.style.left=Math.max(0,Math.min(x-ox,maxX))+'px';element.style.top=Math.max(0,Math.min(y-oy,maxY))+'px'};handle.addEventListener('mousedown',e=>{if(e.target.closest('.min,.close')||e.target.id==='headerTitle')return;start(e.clientX,e.clientY)});document.addEventListener('mousemove',e=>move(e.clientX,e.clientY));document.addEventListener('mouseup',()=>active=false);handle.addEventListener('touchstart',e=>{if(e.target.closest('.min,.close')||e.target.id==='headerTitle')return;start(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});document.addEventListener('touchmove',e=>{if(active)move(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});document.addEventListener('touchend',()=>active=false)}
+dragElement(menu,$('dragHeader'));
+let draggingMin=false,minOX=0,minOY=0;
+minimizedBtn.addEventListener('pointerdown',e=>{draggingMin=true;const r=minimizedBtn.getBoundingClientRect();minOX=e.clientX-r.left;minOY=e.clientY-r.top;minimizedBtn.setPointerCapture(e.pointerId)});
+minimizedBtn.addEventListener('pointermove',e=>{if(!draggingMin)return;minimizedBtn.style.left=Math.max(0,Math.min(e.clientX-minOX,innerWidth-50))+'px';minimizedBtn.style.top=Math.max(0,Math.min(e.clientY-minOY,innerHeight-50))+'px'});
+minimizedBtn.addEventListener('pointerup',()=>draggingMin=false);
+$('minBtn').addEventListener('click',()=>{menu.classList.remove('visible');minimizedBtn.style.display='flex'});
+minimizedBtn.addEventListener('click',()=>{if(draggingMin)return;menu.classList.add('visible');minimizedBtn.style.display='none'});
+$('closeBtn').addEventListener('click',()=>{menu.classList.remove('visible');minimizedBtn.style.display='none'});
+document.querySelectorAll('.slider-box').forEach(box=>{const track=box.querySelector('.slider-track'),thumb=box.querySelector('.slider-thumb'),valueText=box.querySelector('.slider-value'),min=Number(box.dataset.min||0),max=Number(box.dataset.max||100),isFloat=box.dataset.type==='float';let sliding=false;const update=x=>{const r=box.getBoundingClientRect();let p=Math.max(0,Math.min(1,(x-r.left)/r.width));track.style.width=p*100+'%';thumb.style.left=`calc(${p*100}% - 7px)`;const val=min+(max-min)*p;valueText.textContent=isFloat?val.toFixed(1):Math.round(val);valueText.style.marginLeft=p>.8?'-40px':'12px';if(box.id==='espSizeSlider'){$('espPreviewBox').style.width=60*val+'px';$('espPreviewBox').style.height=100*val+'px'}};box.addEventListener('pointerdown',e=>{sliding=true;box.setPointerCapture(e.pointerId);update(e.clientX)});box.addEventListener('pointermove',e=>{if(sliding)update(e.clientX)});box.addEventListener('pointerup',()=>sliding=false);box.addEventListener('pointercancel',()=>sliding=false)});
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));btn.classList.add('active');$(btn.dataset.target).classList.add('active')}));
+const dropBtn=$('dropBtn'),dropMenu=$('dropMenu'),dropText=$('dropText');
+dropBtn.addEventListener('click',e=>{e.stopPropagation();dropMenu.classList.toggle('open')});
+window.selectBone=function(name){dropText.textContent=name;dropMenu.classList.remove('open')};
+$('modeDrop').addEventListener('click',e=>{e.stopPropagation();$('modeMenu').classList.toggle('open')});
+window.chooseMode=function(mode){$('modeText').textContent=mode;$('modeMenu').classList.remove('open')};
+document.addEventListener('click',e=>{if(!dropBtn.contains(e.target)&&!dropMenu.contains(e.target))dropMenu.classList.remove('open');if(!$('modeDrop').contains(e.target))$('modeMenu').classList.remove('open')});
+window.addEventListener('load',()=>{menu.classList.remove('visible');minimizedBtn.style.display='flex'});
+</script>
+</body>
+</html>
